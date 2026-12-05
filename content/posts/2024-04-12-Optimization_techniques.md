@@ -236,5 +236,5 @@ A second-order group of methods for optimization in deep learning is based on Ne
 In practice, it is currently not common to see Lbfgs or similar second order methods applied to large scale deep learning and convolutional neural networks instead sgd variants based on nested momentum are more standard Because they're simpler and scale more easily. 
 
 ## References
-- Inspired from cs231n "Lecture 6: Neural Networks Part 3 / Intro to ConvNets".
+- Inspired from [cs231n "Lecture 6: Neural Networks Part 3 / Intro to ConvNets"](https://www.youtube.com/watch?v=hd_KFJ5ktUc).
 - [cs231n Notes](https://cs231n.github.io/neural-networks-3/)
