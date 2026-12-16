@@ -1,0 +1,73 @@
+{{- if (and (eq .Kind "page") (ne .Layout "archives") (ne .Layout "search")) }}
+<script>
+    const defaultWrap = true;
+    document.querySelectorAll('pre > code').forEach((codeblock) => {
+        const container = codeblock.parentNode.parentNode;
+        const target = container.classList.contains('highlight') ? container : codeblock.parentNode;
+        if (target.querySelector('.wrap-code')) return;
+
+        target.classList.toggle('is-wrapped', defaultWrap);
+
+        const wrapbutton = document.createElement('button');
+        wrapbutton.classList.add('copy-code', 'wrap-code');
+        wrapbutton.textContent = defaultWrap ? 'unwrap' : 'wrap';
+
+        wrapbutton.addEventListener('click', () => {
+            const isWrapped = target.classList.toggle('is-wrapped');
+            wrapbutton.textContent = isWrapped ? 'unwrap' : 'wrap';
+        });
+
+        target.appendChild(wrapbutton);
+    });
+
+    // Image lightbox for post images
+    (() => {
+        const imgs = Array.from(document.querySelectorAll('.post-content img')).filter((img) => {
+            return !img.closest('a') && !img.classList.contains('no-zoom');
+        });
+        if (!imgs.length) return;
+
+        const overlay = document.createElement('div');
+        overlay.className = 'img-lightbox';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-label', 'Enlarged image');
+
+        const zoomedImg = document.createElement('img');
+        const caption = document.createElement('div');
+        caption.className = 'img-lightbox-caption';
+        overlay.appendChild(zoomedImg);
+        overlay.appendChild(caption);
+        document.body.appendChild(overlay);
+
+        let prevOverflow = '';
+        const closeLightbox = () => {
+            if (!overlay.classList.contains('is-open')) return;
+            overlay.classList.remove('is-open');
+            document.body.style.overflow = prevOverflow;
+        };
+
+        imgs.forEach((img) => {
+            img.classList.add('zoomable');
+            img.addEventListener('click', () => {
+                zoomedImg.src = img.currentSrc || img.src;
+                zoomedImg.alt = img.alt || '';
+                const fig = img.closest('figure');
+                const figcap = fig ? fig.querySelector('figcaption') : null;
+                const text = figcap ? figcap.textContent.trim() : '';
+                caption.textContent = text;
+                caption.style.display = text ? 'block' : 'none';
+
+                prevOverflow = document.body.style.overflow;
+                document.body.style.overflow = 'hidden';
+                overlay.classList.add('is-open');
+            });
+        });
+
+        overlay.addEventListener('click', closeLightbox);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeLightbox();
+        });
+    })();
+</script>
+{{- end }}

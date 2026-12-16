@@ -27,33 +27,39 @@
 </script>
 
 <style>
-/* Code block horizontal scroll (no-wrap by default) */
+/* Code block wrapping (toggled via .is-wrapped) */
 .highlight pre,
 pre {
     overflow-x: auto !important;
 }
+.highlight,
+pre:not(.chroma) {
+    --code-white-space: pre;
+    --code-word-break: normal;
+    --code-line-wrap: nowrap;
+    --code-cl-shrink: 0;
+    --code-cl-min-width: auto;
+}
+.highlight.is-wrapped,
+pre:not(.chroma).is-wrapped {
+    --code-white-space: pre-wrap;
+    --code-word-break: break-word;
+    --code-line-wrap: wrap;
+    --code-cl-shrink: 1;
+    --code-cl-min-width: 0;
+}
 .highlight pre code,
 .highlight .chroma .cl,
 pre code {
-    white-space: pre !important;
-    word-break: normal !important;
+    white-space: var(--code-white-space) !important;
+    word-break: var(--code-word-break) !important;
 }
-.highlight:not(.is-wrapped) .chroma .cl {
-    flex-shrink: 0 !important;
+.highlight .chroma .line {
+    flex-wrap: var(--code-line-wrap) !important;
 }
-
-/* Code block wrapped state */
-.highlight.is-wrapped pre code,
-.highlight.is-wrapped .chroma .cl,
-pre.is-wrapped code {
-    white-space: pre-wrap !important;
-    word-break: break-word !important;
-}
-.highlight.is-wrapped .chroma .line {
-    flex-wrap: wrap !important;
-}
-.highlight.is-wrapped .chroma .cl {
-    min-width: 0 !important;
+.highlight .chroma .cl {
+    flex-shrink: var(--code-cl-shrink) !important;
+    min-width: var(--code-cl-min-width) !important;
 }
 
 /* Wrap toggle button position (inherits all styles from PaperMod's .copy-code) */
@@ -161,6 +167,59 @@ body,
 }
 ::-webkit-scrollbar-thumb:hover {
     background: var(--secondary);
+}
+
+/* Image lightbox */
+.post-content img.zoomable {
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+}
+.post-content img.zoomable:hover {
+    opacity: 0.94;
+}
+.img-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, 0.86);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    cursor: zoom-out;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+.img-lightbox.is-open {
+    opacity: 1;
+    visibility: visible;
+}
+.img-lightbox img {
+    max-width: 94vw;
+    max-height: 88vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    background: var(--theme, #fff);
+    border-radius: 6px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    transform: scale(0.97);
+    transition: transform 0.18s ease;
+}
+.img-lightbox.is-open img {
+    transform: scale(1);
+}
+.img-lightbox-caption {
+    margin-top: 12px;
+    max-width: min(720px, 90vw);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
 }
 </style>
 

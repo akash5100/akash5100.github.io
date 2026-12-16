@@ -5,6 +5,7 @@ tags:
   - deeplearning
   - distillation
   - training-dynamics
+  - research
 math: true
 ShowToc: true
 TocOpen: false

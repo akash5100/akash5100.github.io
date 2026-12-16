@@ -1,0 +1,37 @@
+{{- define "main" }}
+
+<header class="page-header">
+  <h1>{{ .Title }}</h1>
+  {{- if .Description }}
+  <div class="post-description">
+    {{ .Description | markdownify }}
+  </div>
+  {{- end }}
+</header>
+
+{{- if .Content }}
+<div class="post-content md-content">
+  {{ .Content }}
+</div>
+{{- end }}
+
+{{- range .Params.projects }}
+<article class="post-entry">
+  <header class="entry-header">
+    <h2>{{ .title }}</h2>
+  </header>
+  {{- with .description }}
+  <div class="entry-content">
+    <p>{{ . }}</p>
+  </div>
+  {{- end }}
+  {{- with .meta }}
+  <footer class="entry-footer">
+    <span>{{ . }}</span>
+  </footer>
+  {{- end }}
+  <a class="entry-link" aria-label="project link to {{ .title | plainify }}" href="{{ .url }}"{{ if hasPrefix .url "http" }} target="_blank" rel="noopener noreferrer"{{ end }}></a>
+</article>
+{{- end }}
+
+{{- end }}

@@ -84,6 +84,9 @@ params:
   # Math support
   math: true
 
+  footer:
+    text: "[RSS](/index.xml)"
+
   # Profile mode for /about page
   profileMode:
     enabled: false
@@ -108,6 +111,8 @@ params:
       url: "https://x.com/akzsh5100"
     - name: email
       url: "mailto:akashzsh08@gmail.com"
+    - name: rss
+      url: "/index.xml"
 
 menu:
   main:
