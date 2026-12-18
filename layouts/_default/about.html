@@ -1,14 +1,33 @@
 {{- define "main" }}
 
-<article class="post-single">
-  <div class="post-content">
-    {{- partial "index_profile.html" . -}}
-    {{- if .Content }}
-    <div style="margin-top: 2rem;">
-      {{ .Content }}
+<article class="post-single about-page">
+  <header class="post-header about-header">
+    <h1 class="post-title">{{ site.Params.profileMode.title | default site.Params.author }}</h1>
+    {{- with site.Params.profileMode.subtitle }}
+    <div class="post-description">
+      {{ . | markdownify }}
     </div>
     {{- end }}
+    <div class="about-social">
+      {{ partial "social_icons.html" (dict "align" "left") }}
+    </div>
+  </header>
+
+  {{- if .Content }}
+  <div class="post-content md-content about-bio">
+    {{ .Content }}
   </div>
+  {{- end }}
+
+  {{- with site.Params.profileMode.buttons }}
+  <div class="buttons about-buttons">
+    {{- range . }}
+    <a class="button" href="{{ trim .url " " }}" rel="noopener" title="{{ .name }}">
+      <span class="button-inner">{{ .name }}</span>
+    </a>
+    {{- end }}
+  </div>
+  {{- end }}
 </article>
 
 {{- end }}

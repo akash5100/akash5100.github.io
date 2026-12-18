@@ -94,14 +94,8 @@ params:
     subtitle: "Documenting my deep learning journey"
     imageUrl: ""
     buttons:
-      - name: Posts
-        url: "/"
-      - name: Projects
-        url: "/projects/"
-      - name: Search
-        url: "/search/"
-      - name: Tags
-        url: "/tags/"
+      - name: Research
+        url: "/tags/research/"
 
   # Social Icons
   socialIcons:
