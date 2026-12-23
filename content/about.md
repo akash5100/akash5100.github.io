@@ -5,7 +5,7 @@ url: "/about/"
 summary: "About Akash Verma"
 ---
 
-I'm Akash (akash5100), tinkering with training dynamics and internal circuits. I want to understand the [sample-efficiency and continual-learning relation](https://x.com/akzsh5100/status/2114920566415343682?a=Q_iuf7IJtI1zFfl1Lns&s=20), deleting heuristics like tokenizers, and [RNN-like latent reasoning instead of discrete tokens](https://x.com/akzsh5100/status/2077424083051204720?a=8wOg37FmTb-kD1T13AY&s=20).
+I'm Akash (akash5100), tinkering with training dynamics and internal circuits. I want to understand the [sample-efficiency and continual-learning relation](https://x.com/akzsh5100/status/2114920566415343682?a=Q_iuf7IJtI1zFfl1Lns&s=20) and [RNN-like latent reasoning instead of discrete tokens](https://x.com/akzsh5100/status/2077424083051204720?a=8wOg37FmTb-kD1T13AY&s=20).
 
 Previously, I was Co-founder/CTO at [Wardrov](https://www.linkedin.com/company/wardrov), where I worked across data curation for continued pretraining, post-training interleaved data pipelines, product RLHF loops, production information retrieval, and agentic harnesses.
 
