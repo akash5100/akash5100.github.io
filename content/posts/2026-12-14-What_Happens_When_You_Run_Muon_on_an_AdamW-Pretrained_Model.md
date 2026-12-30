@@ -122,17 +122,52 @@ So the Muon holds up to 5e-5 but collapses sharply on the higher LRs. The split-
 
 What I wanted to do inside Muon, without adding any extra hyperparameters, and I already decided to keep it simple Top 50%, Bottom 50% and Random 50%. On top of that I did not want to have any kind of masking, which would be "hacky". Therefore the right way is to block those directions before the Newton-Schulz operation.
 
+**Original Muon:**
+
+$$
+\begin{align*}
+&\text{Momentum:} && B_t = \mu B_{t-1} + (1-\mu)\, G_t \\
+&\text{Orthogonalize:} && O_t = \mathrm{NS5}(B_t) \\
+&\text{Update:} && \theta_t = \theta_{t-1} - \eta\, O_t
+\end{align*}
+$$
+
+**Subspace Muon:**
+
+$$
+\begin{align*}
+&\text{SVD (once, at init):} && W_0 = U \Sigma V^\top \\
+&\text{Basis:} && Q = \begin{cases} V_{:,\,\mathcal{I}} & \text{tall/square } (m \ge n) \\ U_{:,\,\mathcal{I}} & \text{wide } (m < n) \end{cases} \in \mathbb{R}^{768 \times 384} \\
+&\text{Index set:} && \mathcal{I} = \text{top } \{1..384\},\ \text{bottom } \{385..768\},\ \text{or random } 384 \\
+&\text{Frozen:} && Q \text{ fixed for all } t
+\end{align*}
+$$
+
+$$
+\begin{align*}
+&\text{Momentum:} && B_t = \mu B_{t-1} + (1-\mu)\, G_t \\
+&\text{Orthogonalize + lift:} && \Delta_t = \begin{cases} \mathrm{NS5}(B_t Q)\, Q^\top & m \ge n \\ Q\, \mathrm{NS5}(Q^\top B_t) & m < n \end{cases} \\
+&\text{Update:} && \theta_t = \theta_{t-1} - \eta\, \Delta_t
+\end{align*}
+$$
+
 Muon-OGD only blocks a tiny corner where the top-k input meets the top-k output space. Initially I run the SVD on pre-trained weights, slice the 384 allowed singular vectors into a matrix Q and freeze Q during training and at every update step, we rotate the momentum `m` into that frozen Q, run NS5 on those 384 dimensions and rotate out. I also intentionally locked weight decay to 0 so weight decay doesn't shrink the frozen half.
+
+<figure style="text-align: center;">
+  <img src="../../assets/2026-12-14-What_Happens_When_You_Run_Muon_on_an_AdamW-Pretrained_Model/file-20261230104612818.png" alt="" style="max-width: 100%; height: auto;">
+  <figcaption><strong>Fig. 8.</strong> What Bot-50% blocks, in $W_0$'s SVD coordinates: (A) tall MLP Up is fenced on the input side, (B) wide MLP Down on the output side, and (C) square attn.out on the input side, same as tall. Grey is blocked, white is updated, light grey is the unranked long side, and the orange hatch is the one-sided trade-off the free side leaves open.</figcaption>
+</figure>
+
 
 The hidden layers in Pythia 160M have a short side of 768. Three-fourths of the layer types, QKV (2304, 768), Attn out (768, 768) and MLP Up (3072, 768), are tall or square, so with 768 on the input side, we rotate from the right (`m @ Q`), run NS5 and then rotate back with `@ Q.T`. Only MLP Down, which is wide (768, 3072), has 768 on the output side, so there we rotate from the left `Q.T @ m`, run NS5 and then rotate back with `Q @`.
 
-OPLoRA blocks inputs and outputs at once, which works only when we have to limit it to small top-k. But when I wanted to do 50% of those rectangular 3072 x 768 MLP layers, top and bottom 50% don't get equal space anymore. Blocking only the short 768 side keeps top-50%, bottom-50% and random-50% equal in all 48 layers. And this is the clear tradeoff, it's one-sided, not two-sided (unlike OPLoRA).
+OPLoRA blocks inputs and outputs at once, which works only when we have to limit it to small top-k. But when I wanted to do 50% of those rectangular 3072 x 768 MLP layers, top and bottom 50% don't get equal space anymore. Blocking only the short 768 side keeps top-50%, bottom-50% and random-50% equal in all 48 layers. And this is the clear tradeoff, it's one-sided, not two-sided (unlike OPLoRA) (Fig. 8).
 
-And to verify this, I checked and plotted $\Delta W$ across all 9 runs:
+And to verify this, I checked and plotted $\Delta W$ across all 9 runs (Fig. 9):
 
 <figure style="text-align: center;">
   <img src="../../assets/2026-12-14-What_Happens_When_You_Run_Muon_on_an_AdamW-Pretrained_Model/file-20261216144013819.png" alt="" style="max-width: 100%; height: auto;">
-  <figcaption><strong>Fig. 8.</strong> Subspace isolation check across all 9 runs: (a) 100% update energy stays in the intended subspace (49.8% / 50.2% for Rand-50%); (b) mean update stable rank (~136.5–141.8) and displacement remain matched.</figcaption>
+  <figcaption><strong>Fig. 9.</strong> Subspace isolation check across all 9 runs: (a) 100% update energy stays in the intended subspace (49.8% / 50.2% for Rand-50%); (b) mean update stable rank (~136.5–141.8) and displacement remain matched.</figcaption>
 </figure>
 
 ## I Had It Backwards
@@ -141,7 +176,7 @@ The opposite happened, previously I thought that *freezing the bottom-50%* so *n
 
 <figure style="text-align: center;">
   <img src="../../assets/2026-12-14-What_Happens_When_You_Run_Muon_on_an_AdamW-Pretrained_Model/stage2_dose_response.png" alt="Stage 2 pure-2D forgetting and downstream learning across subspaces" style="max-width: 100%; height: auto;">
-  <figcaption><strong>Fig. 9.</strong> Stage 2 pure-2D forgetting and GSM8K downstream loss across Bot-50%, Rand-50%, and Top-50% at 5e-5, 7e-5, and 1e-4.</figcaption>
+  <figcaption><strong>Fig. 10.</strong> Stage 2 pure-2D forgetting and GSM8K downstream loss across Bot-50%, Rand-50%, and Top-50% at 5e-5, 7e-5, and 1e-4.</figcaption>
 </figure>
 
 $\Delta L_{\text{PT}} = L_{\text{PT}}(\text{final}) - L_{\text{PT}}(W_0)$  
@@ -150,50 +185,50 @@ $\Delta L_{PT}$ tells how much the Pile's pretraining loss went up, compared to 
 
 The **Pure 2D (Hidden Full)** uses a post hoc *model grafting* ([Panigrahi et al., 2023](https://arxiv.org/abs/2302.06600); [Ilharco et al., 2023](https://arxiv.org/abs/2212.04089)). At eval time, we keep the fine tuned 2D weights. And reset the embedding and 1D parameters back to $W_0$ with no retraining, because short fine-tuning stays anchored to $W_0$ And this can help us isolate the forgetting caused only by the 48 hidden 2D matrices without breaking the alignment.
 
-Figure 9 (a) for $L_{PT}$ low means better retaining the pretrained knowledge and (b) for $L_{FT}$  low means better downstream task learning -- shows from the experiments of bot-50%, top-50% and rand-50%, across different LR's and the horizontal line shows full Muon fine-tuning. The Bot-50% has the lowest forgetting at every single LR (1e-4, 7e-5, 5e-5). 
+Figure 10 (a) for $L_{PT}$ low means better retaining the pretrained knowledge and (b) for $L_{FT}$  low means better downstream task learning -- shows from the experiments of bot-50%, top-50% and rand-50%, across different LR's and the horizontal line shows full Muon fine-tuning. The Bot-50% has the lowest forgetting at every single LR (1e-4, 7e-5, 5e-5). 
 
-At 5e-5, Rand-50% is jumping up above both the Bot-50% and Top-50%, see Figure 11 (b) on more diagnosis on this (which i think shows the reason).
+At 5e-5, Rand-50% is jumping up above both the Bot-50% and Top-50%, see Figure 12 (b) on more diagnosis on this (which i think shows the reason).
 
 <figure style="text-align: center;">
   <img src="../../assets/2026-12-14-What_Happens_When_You_Run_Muon_on_an_AdamW-Pretrained_Model/stage2_mechanism_strip.png" alt="Stage 2 gradient norm stability and embedding confounder isolation" style="max-width: 100%; height: auto;">
-  <figcaption><strong>Fig. 10.</strong> Stage 2 training gradient norm trajectory and embedding vs. hidden-2D forgetting breakdown at 7e-5 and 1e-4.</figcaption>
+  <figcaption><strong>Fig. 11.</strong> Stage 2 training gradient norm trajectory and embedding vs. hidden-2D forgetting breakdown at 7e-5 and 1e-4.</figcaption>
 </figure>
 
-The figure 10 (a) shows the gradient norms at every step, and figure 10 (b) breaks pretraining forgetting ($\Delta L_{PT}$) into two separate pieces, the damage from embeddings/1d weights (purple) and damage from 48 hidden 2D layers (green).
+The figure 11 (a) shows the gradient norms at every step, and figure 11 (b) breaks pretraining forgetting ($\Delta L_{PT}$) into two separate pieces, the damage from embeddings/1d weights (purple) and damage from 48 hidden 2D layers (green).
 
-figure 10 (b) makes two simple points:
+figure 11 (b) makes two simple points:
 - Purple Embeddings/1D params add constant background noise, they are constant because they share same lower LR (0.25x)
 - Green 2D hidden layers shows a clear trend, the forgetting climbs in the exact same order for the LR `7e-5` and `1e-4` (Bot-50% < Rand-50% < Top-50% < Full). At 7e-5 bottom 50 happened to pick up extra forgetting in its embedding from the helper AdamW compared to rand-50% and if we only picked or checked the total model loss that extra embedding forgetting would hide the bot-50%'s advantage. So resetting the embedding back to $W_0$ removes the Muon's helper AdamW's effect so that we can only see what muon did to the 2D layers.
 
 <figure style="text-align: center;">
   <img src="../../assets/2026-12-14-What_Happens_When_You_Run_Muon_on_an_AdamW-Pretrained_Model/blog_stage2_5e5_dynamics.png" alt="Step-by-step pretraining loss and gradient norm dynamics at 5e-5" style="max-width: 100%; height: auto;">
-  <figcaption><strong>Fig. 11.</strong> Step-by-step dynamics at 5e-5 showing Rand-50%'s elevated gradient norm (~156–237) and higher pretraining loss.</figcaption>
+  <figcaption><strong>Fig. 12.</strong> Step-by-step dynamics at 5e-5 showing Rand-50%'s elevated gradient norm (~156–237) and higher pretraining loss.</figcaption>
 </figure>
 
-Figure 11 (a) shows that the bottom-50% and the top-50% at the same LR **5e-5**, the bottom-50% has lower forgetting than the top-50% (CPT style validation loss $L_{PT}$ on Pile's subset) and the random-50% clearly has more forgetting than the both top-50% and bot-50%.
+Figure 12 (a) shows that the bottom-50% and the top-50% at the same LR **5e-5**, the bottom-50% has lower forgetting than the top-50% (CPT style validation loss $L_{PT}$ on Pile's subset) and the random-50% clearly has more forgetting than the both top-50% and bot-50%.
 
-Figure 11 (b) shows that the top-50% settles quickly in the gradient norm, the random-50% likely not/never settles and the bottom-50% spiked and then settles down close to top-50%.
+Figure 12 (b) shows that the top-50% settles quickly in the gradient norm, the random-50% likely not/never settles and the bottom-50% spiked and then settles down close to top-50%.
 
 
 ## So, Is Protecting the Top 10% Enough?
 
 So after bot-50% performed better than rand/top 50%, the next immediate and obvious question was "Oh if we want to change only those bot 50%, why don't we give more degree of freedom?" which means, what if we preserve only the top-10% and let muon change all the bot-90%? And I expected that it should be better at learning than bot-50%.
 
-But strangely it increased the pretrained knowledge forgetting close to full muon setup, see Figure 12 (b), the downstream learning loss, didn't change much.
+But strangely it increased the pretrained knowledge forgetting close to full muon setup, see Figure 13 (b), the downstream learning loss, didn't change much.
 
 <figure style="text-align: center;">
   <img src="../../assets/2026-12-14-What_Happens_When_You_Run_Muon_on_an_AdamW-Pretrained_Model/blog_stage2_90pct_control.png" alt="Top-10% control at 7e-5 comparing Bot-90%, Top-90%, Full-Muon, and 50% splits" style="max-width: 100%; height: auto;">
-  <figcaption><strong>Fig. 12.</strong> Top-10% control at 7e-5: freezing only the top 10% (Bot-90%) captures just 7.8% of Bot-50%'s pure-2D forgetting reduction.</figcaption>
+  <figcaption><strong>Fig. 13.</strong> Top-10% control at 7e-5: freezing only the top 10% (Bot-90%) captures just 7.8% of Bot-50%'s pure-2D forgetting reduction.</figcaption>
 </figure>
-Figure 12 (a & b) shows the Top-90% and Bot-90% plots against Top-50% and Bot-50%
+Figure 13 (a & b) shows the Top-90% and Bot-90% plots against Top-50% and Bot-50%
 
 
 ## Forgetting vs. Learning: The Trade-off Curve
 <figure style="text-align: center;">
   <img src="../../assets/2026-12-14-What_Happens_When_You_Run_Muon_on_an_AdamW-Pretrained_Model/stage2_zoomed_hidden_frontier.png" alt="Zoomed pure-2D hidden Pareto frontier across all optimizers and subspace splits" style="max-width: 100%; height: auto;">
-  <figcaption><strong>Fig. 13.</strong> Zoomed pure-2D learning-forgetting Pareto frontier (50% splits, 90% controls, Full-Muon, and Split-LR AdamW).</figcaption>
+  <figcaption><strong>Fig. 14.</strong> Zoomed pure-2D learning-forgetting Pareto frontier (50% splits, 90% controls, Full-Muon, and Split-LR AdamW).</figcaption>
 </figure>
-Figure 13, Bottom left is the best where the pretrained loss ($L_{PT}$) and finetuning loss ($L_{FT}$) both are low.
+Figure 14, Bottom left is the best where the pretrained loss ($L_{PT}$) and finetuning loss ($L_{FT}$) both are low.
 
 I ran this subspace split purely as a diagnostic to test on my intuition not to propose any new optimizer. Still, plotting the trade-off curve gives an important reality check.
 
