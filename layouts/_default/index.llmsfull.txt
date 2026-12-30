@@ -1,0 +1,10 @@
+# {{ site.Title }}
+
+> {{ site.Params.description }}
+
+Complete Markdown archive of published posts by {{ site.Params.author }}.
+{{ range (where (where site.RegularPages "Section" "posts") "Draft" false).ByDate.Reverse }}
+---
+
+{{ partial "post_markdown.md" . }}
+{{ end -}}

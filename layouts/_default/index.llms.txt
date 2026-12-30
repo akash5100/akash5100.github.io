@@ -1,0 +1,16 @@
+# {{ site.Title }}
+
+> {{ site.Params.description }}
+
+Blog posts by {{ site.Params.author }} on deep learning, optimization, training dynamics, and ML research. Each post is also available as clean Markdown via the `.md` links below.
+
+## Posts
+
+{{ range (where (where site.RegularPages "Section" "posts") "Draft" false).ByDate.Reverse }}{{ $mdURL := .Permalink }}{{ with .OutputFormats.Get "MD" }}{{ $mdURL = .Permalink }}{{ end }}- [{{ .Title }}]({{ $mdURL }}) ({{ .Date.Format "2006-01-02" }})
+{{ end }}
+## Optional
+
+- [Full Markdown Bundle]({{ "llms-full.txt" | absURL }})
+- [About]({{ with site.GetPage "/about" }}{{ with .OutputFormats.Get "MD" }}{{ .Permalink }}{{ else }}{{ .Permalink }}{{ end }}{{ else }}{{ "about/" | absURL }}{{ end }})
+- [Projects]({{ "projects/" | absURL }})
+- [RSS Feed]({{ "index.xml" | absURL }})

@@ -16,11 +16,53 @@ module:
     - source: assets
       target: static/assets
 
+uglyURLs: true
+
+mediaTypes:
+  text/markdown:
+    suffixes:
+      - md
+
+outputFormats:
+  HTML:
+    noUgly: true
+  LLMS:
+    baseName: llms
+    mediaType: text/plain
+    isPlainText: true
+    notAlternative: true
+    noUgly: true
+  LLMSFull:
+    baseName: llms-full
+    mediaType: text/plain
+    isPlainText: true
+    notAlternative: true
+    noUgly: true
+  MD:
+    mediaType: text/markdown
+    isPlainText: true
+
 outputs:
   home:
     - HTML
     - RSS
     - JSON
+    - LLMS
+    - LLMSFull
+
+cascade:
+  - target:
+      path: /posts/**
+      kind: page
+    outputs:
+      - HTML
+      - MD
+  - target:
+      path: /about
+      kind: page
+    outputs:
+      - HTML
+      - MD
 
 pagination:
   pagerSize: 1000
